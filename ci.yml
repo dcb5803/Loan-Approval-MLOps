@@ -1,0 +1,24 @@
+name: Loan Approval CI
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    - name: Install dependencies
+      run: pip install fastapi uvicorn mlflow scikit-learn pandas
+    - name: Train model
+      run: python src/train.py
+    - name: Test FastAPI
+      run: |
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+        sleep 5
+        curl -X POST http://localhost:8000/predict \
+          -H "Content-Type: application/json" \
+          -d '{"Gender":"Male","Married":"Yes","Education":"Graduate","ApplicantIncome":5000,"LoanAmount":200}'
